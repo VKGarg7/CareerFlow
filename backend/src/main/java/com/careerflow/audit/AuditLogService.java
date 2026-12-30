@@ -5,12 +5,14 @@ import com.careerflow.common.PageResponse;
 import com.careerflow.common.PaginationHelper;
 import com.careerflow.exception.BadRequestException;
 import com.careerflow.user.User;
+import com.careerflow.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @SuppressWarnings("null")
 @Service
@@ -20,11 +22,22 @@ public class AuditLogService {
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "occurredAt");
 
     private final AuditLogRepository auditLogRepository;
+    private final UserRepository userRepository;
+
+    @Transactional
+    public void logLogin(Long userId, String email) {
+        // Associate the audit row by ID without selecting the entire profile again.
+        save(userRepository.getReferenceById(userId), email, AuditAction.USER_LOGIN, "Logged in");
+    }
 
     public void log(User actor, AuditAction action, String description) {
+        save(actor, actor != null ? actor.getEmail() : null, action, description);
+    }
+
+    private void save(User actor, String email, AuditAction action, String description) {
         auditLogRepository.save(AuditLog.builder()
                 .user(actor)
-                .actorEmail(actor != null ? actor.getEmail() : null)
+                .actorEmail(email)
                 .action(action)
                 .description(description)
                 .build());

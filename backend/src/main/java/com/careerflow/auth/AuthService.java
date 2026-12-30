@@ -5,8 +5,10 @@ import com.careerflow.audit.AuditLogService;
 import com.careerflow.auth.dto.*;
 import com.careerflow.config.CacheConfig;
 import com.careerflow.config.JwtUtil;
+import com.careerflow.config.LoginPrincipal;
 import com.careerflow.exception.BadRequestException;
 import com.careerflow.exception.ResourceNotFoundException;
+import com.careerflow.user.AccountCreator;
 import com.careerflow.user.User;
 import com.careerflow.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ import java.util.UUID;
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final AccountCreator accountCreator;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final AuthenticationManager authenticationManager;
@@ -56,7 +59,7 @@ public class AuthService {
                 .password(passwordEncoder.encode(request.getPassword()))
                 .build();
 
-        User saved = userRepository.save(user);
+        User saved = accountCreator.create(user);
         auditLogService.log(saved, AuditAction.USER_REGISTERED, "Account created for " + saved.getEmail());
 
         return RegisterResponse.builder()
@@ -69,28 +72,36 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest request) {
+        long start = System.nanoTime();
+        LoginPrincipal principal;
         try {
-            authenticationManager.authenticate(
+            var authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
                             request.getEmail().toLowerCase(),
                             request.getPassword()
                     )
             );
+            principal = (LoginPrincipal) authentication.getPrincipal();
         } catch (DisabledException e) {
             throw new BadRequestException("This account has been deactivated");
         } catch (AuthenticationException e) {
             throw new BadRequestException("Invalid email or password");
         }
 
-        User user = userRepository.findByEmail(request.getEmail().toLowerCase())
-                .orElseThrow(() -> new BadRequestException("Invalid email or password"));
-
-        String token = jwtUtil.generateToken(user.getEmail());
-        auditLogService.log(user, AuditAction.USER_LOGIN, "Logged in");
+        long authenticated = System.nanoTime();
+        String token = jwtUtil.generateToken(principal.getUsername());
+        long signed = System.nanoTime();
+        auditLogService.logLogin(principal.getUserId(), principal.getUsername());
+        long end = System.nanoTime();
+        if (end - start >= 500_000_000L) {
+            log.info("Slow login: totalMs={} authenticationMs={} tokenMs={} auditMs={}",
+                    (end - start) / 1_000_000, (authenticated - start) / 1_000_000,
+                    (signed - authenticated) / 1_000_000, (end - signed) / 1_000_000);
+        }
 
         return LoginResponse.builder()
                 .token(token)
-                .role(user.getRole())
+                .role(principal.getRole())
                 .build();
     }
 

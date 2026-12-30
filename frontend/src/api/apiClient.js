@@ -6,7 +6,8 @@ const WORKSPACE_SCOPED_PREFIXES = ['/companies', '/applications', '/contacts', '
 
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('token')
-  if (token) config.headers.Authorization = `Bearer ${token}`
+  // A previous session should never trigger JWT/blacklist checks on a new login.
+  if (token && config.url !== '/auth/login') config.headers.Authorization = `Bearer ${token}`
 
   const workspaceId = localStorage.getItem('cf_active_workspace')
   if (workspaceId && WORKSPACE_SCOPED_PREFIXES.some((p) => config.url?.startsWith(p))) {

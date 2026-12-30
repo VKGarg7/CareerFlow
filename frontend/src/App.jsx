@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { ProfileProvider } from './context/ProfileContext'
 import { WorkspaceProvider } from './context/WorkspaceContext'
@@ -7,36 +8,48 @@ import Signup from './pages/Signup'
 import OAuthCallback from './pages/OAuthCallback'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
-import ChangePassword from './pages/ChangePassword'
-import Dashboard from './pages/Dashboard'
-import Profile from './pages/Profile'
-import Workspaces from './pages/Workspaces'
-import Companies from './pages/Companies'
-import Applications from './pages/Applications'
-import Contacts from './pages/Contacts'
-import FollowUps from './pages/FollowUps'
-import Referrals from './pages/Referrals'
-import ActionItems from './pages/ActionItems'
-import Timeline from './pages/Timeline'
-import Deadlines from './pages/Deadlines'
-import FollowUpRules from './pages/FollowUpRules'
-import Today from './pages/Today'
-import Goals from './pages/Goals'
-import ResumeLibrary from './pages/ResumeLibrary'
-import CoverLetterLibrary from './pages/CoverLetterLibrary'
-import Opportunities from './pages/Opportunities'
-import AdminDashboard from './pages/AdminDashboard'
-import Activity from './pages/Activity'
+
+// Public sign-in does not need charts or the private workspace pages.
+const ChangePassword = lazy(() => import('./pages/ChangePassword'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Workspaces = lazy(() => import('./pages/Workspaces'))
+const Companies = lazy(() => import('./pages/Companies'))
+const Applications = lazy(() => import('./pages/Applications'))
+const Contacts = lazy(() => import('./pages/Contacts'))
+const FollowUps = lazy(() => import('./pages/FollowUps'))
+const Referrals = lazy(() => import('./pages/Referrals'))
+const ActionItems = lazy(() => import('./pages/ActionItems'))
+const Timeline = lazy(() => import('./pages/Timeline'))
+const Deadlines = lazy(() => import('./pages/Deadlines'))
+const FollowUpRules = lazy(() => import('./pages/FollowUpRules'))
+const Today = lazy(() => import('./pages/Today'))
+const Goals = lazy(() => import('./pages/Goals'))
+const ResumeLibrary = lazy(() => import('./pages/ResumeLibrary'))
+const CoverLetterLibrary = lazy(() => import('./pages/CoverLetterLibrary'))
+const Opportunities = lazy(() => import('./pages/Opportunities'))
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
+const Activity = lazy(() => import('./pages/Activity'))
+
+function SignedInPage({ children }) {
+  return (
+    <ProfileProvider>
+      <Suspense fallback={<p role="status" className="p-8 text-center text-white/70">Loading page…</p>}>
+        {children}
+      </Suspense>
+    </ProfileProvider>
+  )
+}
 
 function PrivateRoute({ children }) {
   const token = localStorage.getItem('token')
-  return token ? <ProfileProvider>{children}</ProfileProvider> : <Navigate to="/login" replace />
+  return token ? <SignedInPage>{children}</SignedInPage> : <Navigate to="/login" replace />
 }
 
 function AdminRoute({ children }) {
   const token = localStorage.getItem('token')
   if (!token) return <Navigate to="/login" replace />
-  return localStorage.getItem('role') === 'ADMIN' ? <ProfileProvider>{children}</ProfileProvider> : <Navigate to="/dashboard" replace />
+  return localStorage.getItem('role') === 'ADMIN' ? <SignedInPage>{children}</SignedInPage> : <Navigate to="/dashboard" replace />
 }
 
 function RootRoute() {

@@ -2,12 +2,19 @@ name: Keep Backend Alive
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # Keep the ten-minute cadence away from GitHub's busy top of the hour.
+    - cron: "3,13,23,33,43,53 * * * *"
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Ping health endpoint
-        run: curl -s --retry 3 --retry-delay 10 --max-time 100 https://careerflow-backend-ravi.onrender.com/actuator/health
+        run: |
+          set -o pipefail
+          curl --fail --silent --show-error --retry 2 --retry-delay 10 --retry-max-time 90 \
+            --connect-timeout 10 --max-time 180 \
+            --write-out '%{stderr}HTTP %{http_code}, total %{time_total}s\n' \
+            https://careerflow-backend-ravi.onrender.com/actuator/health | jq -e '.status == "UP"'

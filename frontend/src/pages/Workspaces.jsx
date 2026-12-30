@@ -27,6 +27,7 @@ import { FormFooterButtons } from '../components/formKit'
 import { CloseGlyphIcon } from '../components/CloseGlyphIcon'
 import HeaderAddButton from '../components/HeaderAddButton'
 import useCrudModals from '../hooks/useCrudModals'
+import { useWorkspace } from '../context/WorkspaceContext'
 import useFilterState from '../hooks/useFilterState'
 
 const STATUS_CONFIG = {
@@ -423,6 +424,7 @@ const STATUS_TABS = [
 ]
 
 export default function Workspaces() {
+  const { refetch: refreshWorkspaceMenu } = useWorkspace()
   const [success, setSuccess] = useTransientMessage()
 
   const [search, setSearch] = useState('')
@@ -447,7 +449,7 @@ export default function Workspaces() {
   const {
     modalOpen, setModalOpen, editTarget, setEditTarget, deleteTarget, setDeleteTarget,
     handleSaved, handleDeleted,
-  } = useCrudModals('Workspace', setSuccess, [fetchWorkspaces])
+  } = useCrudModals('Workspace', setSuccess, [fetchWorkspaces, refreshWorkspaceMenu])
   const [viewId, setViewId] = useState(null)
 
   useSearchShortcut(searchInputRef)

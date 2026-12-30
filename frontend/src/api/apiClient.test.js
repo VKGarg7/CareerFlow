@@ -1,5 +1,16 @@
 import { describe, it, expect } from 'vitest'
-import { unwrapPage } from './apiClient'
+import api, { unwrapPage } from './apiClient'
+
+it('sends no previous session token on login and still authorizes private requests', async () => {
+  localStorage.setItem('token', 'old-session')
+  const adapter = async config => ({ data: config.headers.Authorization })
+  try {
+    expect((await api.post('/auth/login', {}, { adapter })).data).toBeUndefined()
+    expect((await api.get('/users/profile', { adapter })).data).toBe('Bearer old-session')
+  } finally {
+    localStorage.removeItem('token')
+  }
+})
 
 describe('unwrapPage', () => {
   it('unwraps content array and carries pagination metadata as properties', () => {

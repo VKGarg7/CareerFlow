@@ -47,8 +47,13 @@ public interface ApplicationRepository extends JpaRepository<JobApplication, Lon
     long count();
 
     @Modifying
-    @Query(value = "UPDATE job_applications SET workspace_id = :workspaceId WHERE user_id = :userId AND workspace_id IS NULL", nativeQuery = true)
-    void backfillWorkspaceId(@Param("userId") Long userId, @Param("workspaceId") Long workspaceId);
+    @Query(value = """
+            UPDATE job_applications t SET workspace_id = (
+                SELECT w.id FROM workspaces w
+                WHERE w.user_id = t.user_id AND w.is_default = true AND w.deleted_at IS NULL
+            ) WHERE t.workspace_id IS NULL
+            """, nativeQuery = true)
+    int backfillWorkspaceIds();
 
     @Query("SELECT a.status AS status, COUNT(a) AS total FROM JobApplication a GROUP BY a.status")
     List<StatusCount> countByStatusGrouped();
