@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import Login from './Login'
 import { login } from '../api/auth'
@@ -54,6 +54,33 @@ describe('Login', () => {
     fillAndSubmit()
 
     await waitFor(() => expect(screen.getByText('Invalid email or password')).toBeTruthy())
+    expect(localStorage.getItem('token')).toBeNull()
+  })
+
+  it('shows progress during a cold start and lets the user retry after timeout', async () => {
+    vi.useFakeTimers()
+    try {
+      let rejectRequest
+      login.mockImplementationOnce(() => new Promise((_, reject) => { rejectRequest = reject }))
+      renderLogin()
+      fillAndSubmit()
+      act(() => vi.advanceTimersByTime(4000))
+      expect(screen.getByRole('status').textContent).toContain('Still signing in')
+      await act(async () => rejectRequest({ code: 'ECONNABORTED' }))
+      expect(screen.queryByRole('status')).toBeNull()
+      expect(screen.getByText(/server took too long/)).toBeTruthy()
+      expect(screen.getByRole('button', { name: /sign in/i }).disabled).toBe(false)
+      expect(login).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not store an invalid session if the host returns a splash page', async () => {
+    login.mockResolvedValue({ data: '<html>Starting up</html>' })
+    renderLogin()
+    fillAndSubmit()
+    await screen.findByText('Login failed. Please try again.')
     expect(localStorage.getItem('token')).toBeNull()
   })
 

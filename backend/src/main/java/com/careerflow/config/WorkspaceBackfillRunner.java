@@ -4,23 +4,19 @@ import com.careerflow.application.ApplicationRepository;
 import com.careerflow.company.CompanyRepository;
 import com.careerflow.contact.ContactRepository;
 import com.careerflow.referral.ReferralRequestRepository;
-import com.careerflow.user.User;
-import com.careerflow.user.UserRepository;
-import com.careerflow.workspace.Workspace;
 import com.careerflow.workspace.WorkspaceRepository;
-import com.careerflow.workspace.WorkspaceStatus;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 
-@SuppressWarnings("null")
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class WorkspaceBackfillRunner implements CommandLineRunner {
 
-    private final UserRepository userRepository;
     private final WorkspaceRepository workspaceRepository;
     private final CompanyRepository companyRepository;
     private final ApplicationRepository applicationRepository;
@@ -30,24 +26,13 @@ public class WorkspaceBackfillRunner implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        for (User user : userRepository.findAll()) {
-            Long defaultWorkspaceId = workspaceRepository.findByUserIdAndIsDefaultTrue(user.getId())
-                    .map(Workspace::getId)
-                    .orElseGet(() -> createDefaultWorkspace(user));
-            companyRepository.backfillWorkspaceId(user.getId(), defaultWorkspaceId);
-            applicationRepository.backfillWorkspaceId(user.getId(), defaultWorkspaceId);
-            contactRepository.backfillWorkspaceId(user.getId(), defaultWorkspaceId);
-            referralRequestRepository.backfillWorkspaceId(user.getId(), defaultWorkspaceId);
-        }
-    }
-
-    private Long createDefaultWorkspace(User user) {
-        Workspace workspace = Workspace.builder()
-                .user(user)
-                .name("Default")
-                .status(WorkspaceStatus.ACTIVE)
-                .isDefault(true)
-                .build();
-        return workspaceRepository.save(workspace).getId();
+        long start = System.nanoTime();
+        int created = workspaceRepository.insertMissingDefaults();
+        int linked = companyRepository.backfillWorkspaceIds()
+                + applicationRepository.backfillWorkspaceIds()
+                + contactRepository.backfillWorkspaceIds()
+                + referralRequestRepository.backfillWorkspaceIds();
+        log.info("Workspace backfill: created={} linked={} elapsedMs={}",
+                created, linked, (System.nanoTime() - start) / 1_000_000);
     }
 }

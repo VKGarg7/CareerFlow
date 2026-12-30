@@ -18,9 +18,9 @@ import StatusBadge from '../components/StatusBadge'
 import { todayStr, daysDiff } from '../utils/followup'
 import { useProfile } from '../context/ProfileContext'
 import { useWorkspace } from '../context/WorkspaceContext'
-import { getCompanies, getCompanyStats } from '../api/company'
+import { getCompanies } from '../api/company'
 import { getApplications, getApplicationStats, getWeeklyTrend, getUpcomingDeadlines } from '../api/application'
-import { getContacts, getContactStats } from '../api/contact'
+import { getContacts } from '../api/contact'
 import { getUpcomingFollowUps } from '../api/followup'
 
 const STATUS_CFG = {
@@ -274,35 +274,34 @@ export default function Dashboard() {
   const [upcomingFollowUps, setUpcomingFollowUpsState] = useState([])
   const [upcomingDeadlines, setUpcomingDeadlines] = useState([])
   const [dailyTrend,   setDailyTrend]   = useState([])
-  const [companyStats,     setCompanyStats]     = useState(null)
   const [applicationStats, setApplicationStats] = useState(null)
-  const [recruiterStats,   setRecruiterStats]   = useState(null)
   const [loading,      setLoading]      = useState(true)
   const [summaryDismissed, setSummaryDismissed] = useState(
     () => localStorage.getItem('cf_summary_dismissed') === todayStr()
   )
   const navigate = useNavigate()
-  const { activeWorkspaceId, loading: workspaceLoading } = useWorkspace()
+  const { activeWorkspaceId, loading: workspaceLoading, error: workspaceError, refetch } = useWorkspace()
 
   useEffect(() => {
-    if (workspaceLoading || !activeWorkspaceId) return
+    if (workspaceLoading || workspaceError || !activeWorkspaceId) return
+    let cancelled = false
     Promise.allSettled([
-      getCompanies({ size: 1000 }), getApplications({ size: 1000 }), getContacts({ size: 1000 }),
+      getCompanies({ size: 1000 }), getApplications({ size: 1000 }), getContacts({ size: 1 }),
       getUpcomingFollowUps(7), getUpcomingDeadlines(7), getWeeklyTrend(14),
-      getCompanyStats(), getApplicationStats(), getContactStats(),
-    ]).then(([c, a, r, f, d, wt, cs, as, rs]) => {
+      getApplicationStats(),
+    ]).then(([c, a, r, f, d, wt, as]) => {
+      if (cancelled) return
       if (c.status === 'fulfilled') setCompanies(c.value.data  || [])
       if (a.status === 'fulfilled') setApplications(a.value.data || [])
       if (r.status === 'fulfilled') setRecruiters(r.value.data  || [])
       if (f.status === 'fulfilled') setUpcomingFollowUpsState(f.value.data || [])
       if (d.status === 'fulfilled') setUpcomingDeadlines(d.value.data || [])
       if (wt.status === 'fulfilled') setDailyTrend(wt.value.data || [])
-      if (cs.status === 'fulfilled') setCompanyStats(cs.value.data)
       if (as.status === 'fulfilled') setApplicationStats(as.value.data)
-      if (rs.status === 'fulfilled') setRecruiterStats(rs.value.data)
       setLoading(false)
     })
-  }, [activeWorkspaceId, workspaceLoading])
+    return () => { cancelled = true }
+  }, [activeWorkspaceId, workspaceLoading, workspaceError])
 
   const name = profile?.firstName ? `${profile.firstName}${profile.lastName ? ' ' + profile.lastName : ''}` : 'there'
 
@@ -370,9 +369,9 @@ export default function Dashboard() {
   const statusCounts = applicationStats?.byStatus
     ?? applications.reduce((acc, app) => { acc[app.status] = (acc[app.status] || 0) + 1; return acc }, {})
 
-  const totalCompanies    = companyStats?.total    ?? companies.length
+  const totalCompanies    = companies.totalElements    ?? companies.length
   const totalApplications = applicationStats?.total ?? applications.length
-  const totalRecruiters   = recruiterStats?.total   ?? recruiters.length
+  const totalRecruiters   = recruiters.totalElements   ?? recruiters.length
 
   const weekTrend = useMemo(() => {
     const last7 = dailyTrend.slice(-7)
@@ -386,6 +385,17 @@ export default function Dashboard() {
   const sparkline14 = useMemo(
     () => dailyTrend.map((d) => ({ v: d.count })),
     [dailyTrend]
+  )
+
+  if (!workspaceLoading && (workspaceError || !activeWorkspaceId)) return (
+    <Layout>
+      <div className="py-24 text-center">
+        <p>{workspaceError ? 'Could not load workspaces.' : 'Create a workspace to start tracking applications.'}</p>
+        <button className="mt-3 underline" onClick={() => workspaceError ? refetch() : navigate('/workspaces')}>
+          {workspaceError ? 'Try again' : 'Manage workspaces'}
+        </button>
+      </div>
+    </Layout>
   )
 
   if (loading || profileLoading) return (

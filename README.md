@@ -117,6 +117,46 @@ Education, experience, projects, resume & cover letters
 </tr>
 </table>
 
+#### The execution engine
+
+<table>
+<tr>
+<td width="20%" valign="top">
+
+**✅ Action Items**
+A generic to-do system — link any task to an opportunity, application, contact, interview, referral, or offer
+
+</td>
+<td width="20%" valign="top">
+
+**🌅 Today View**
+One dashboard: overdue actions, interviews this week, stale applications, pending referrals, approaching deadlines
+
+</td>
+<td width="20%" valign="top">
+
+**📉 Stale Detection**
+Flags applications with no activity past a per-workspace threshold, with dismiss / follow-up / no-response actions
+
+</td>
+<td width="20%" valign="top">
+
+**🤖 Smart Follow-Up Rules**
+User-defined rules ("5 days after applying, remind me") that auto-create action items on key events — dedup'd so triggers never double-fire
+
+</td>
+<td width="20%" valign="top">
+
+**⏳ Deadline Tracker**
+OA deadlines, assignment due dates, offer-acceptance windows — auto-flags as missed once the clock runs out
+
+</td>
+</tr>
+</table>
+
+**🧵 Job Search Timeline**
+A chronological event log — opportunity saved, application submitted, interview scheduled/completed, referral requested, offer received — per-application and workspace-wide.
+
 #### The AI layer
 
 <table>
@@ -263,11 +303,16 @@ CareerFlow/
 │       ├── auth/                     # Login, signup, password reset
 │       ├── user/                     # Profile & document management
 │       ├── company/                  # Company tracking
-│       ├── application/              # Job application tracking
+│       ├── application/              # Job application tracking + stale-application detection
 │       ├── interview/                # Interview rounds, notes, outcomes
 │       ├── recruiter/                # Recruiter contact management
 │       ├── referral/                 # Referral tracking
 │       ├── followup/                 # Follow-up reminders
+│       ├── actionitem/               # Generic action items, polymorphically linked to any entity
+│       ├── deadline/                 # Deadline tracker (OA/assignment/offer-acceptance deadlines)
+│       ├── followuprule/             # Smart follow-up rules — auto-create action items on trigger events
+│       ├── timeline/                 # Job search timeline (per-application + workspace-wide event log)
+│       ├── today/                    # Today view aggregation (overdue/due-today/interviews/stale/deadlines)
 │       ├── chatbot/                  # AI interview prep chat (Gemini client, sessions, messages)
 │       ├── document/                 # File upload/download
 │       ├── admin/                    # Admin dashboard & user management
@@ -275,17 +320,17 @@ CareerFlow/
 │       ├── config/                   # Security, JWT, OAuth2, CORS, Swagger, file storage
 │       ├── common/                   # Base entities, soft delete, utilities
 │       └── exception/                # Global error handling
-│   └── src/test/java/com/careerflow/ # 211 JUnit 5 + Mockito tests mirroring the main packages
+│   └── src/test/java/com/careerflow/ # JUnit 5 + Mockito tests mirroring the main packages
 │
 └── frontend/                         # React + Vite application
     └── src/
-        ├── pages/                    # Login, Dashboard, Companies, Applications, Interviews, Recruiters, Referrals, FollowUps, Profile, Admin, Activity
-        ├── components/               # Shared UI components (Layout, StatusBadge, ChatPanel, etc.)
+        ├── pages/                    # Login, Dashboard, Today, Companies, Applications, Interviews, Recruiters, Referrals, FollowUps, ActionItems, Deadlines, FollowUpRules, Timeline, Profile, Admin, Activity
+        ├── components/               # Shared UI components (Layout, StatusBadge, TimelineFeed, ChatPanel, etc.)
         ├── api/                      # Axios API client modules
         ├── hooks/                    # Custom hooks (pagination, filters, modals, shortcuts)
-        ├── context/                  # ProfileContext (global profile state)
+        ├── context/                  # ProfileContext, WorkspaceContext (global state)
         └── utils/                    # Shared frontend utilities
-                                      # *.test.js(x) files sit next to the code they test (204 Vitest tests)
+                                      # *.test.js(x) files sit next to the code they test
 ```
 
 ---
@@ -398,7 +443,7 @@ Full interactive API documentation is available via Swagger UI once the backend 
 http://localhost:8080/swagger-ui/
 ```
 
-**Key resource groups:** `/api/auth` · `/api/companies` · `/api/applications` · `/api/interviews` · `/api/recruiters` · `/api/referrals` · `/api/followups` · `/api/documents` · `/api/chat` · `/api/admin`
+**Key resource groups:** `/api/auth` · `/api/companies` · `/api/applications` · `/api/interviews` · `/api/recruiters` · `/api/referrals` · `/api/followups` · `/api/documents` · `/api/chat` · `/api/admin` · `/api/action-items` · `/api/deadlines` · `/api/follow-up-rules` · `/api/timeline` · `/api/today`
 
 ---
 

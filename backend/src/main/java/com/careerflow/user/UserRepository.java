@@ -12,6 +12,28 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmail(String email);
     Optional<User> findByEmail(String email);
+
+    interface AccountAccess {
+        String getEmail();
+        Role getRole();
+        Boolean getActive();
+    }
+
+    interface LoginAccount extends AccountAccess {
+        Long getId();
+        String getPassword();
+    }
+
+    // Do not hydrate the profile, JSON fields or cover letter during authentication.
+    @Query("""
+            select u.id as id, u.email as email, u.password as password, u.role as role, u.active as active
+            from User u where u.email = :email
+            """)
+    Optional<LoginAccount> findLoginAccount(@Param("email") String email);
+
+    @Query("select u.email as email, u.role as role, u.active as active from User u where u.email = :email")
+    Optional<AccountAccess> findAccountAccess(@Param("email") String email);
+
     boolean existsByRole(Role role);
     long countByActiveTrue();
 

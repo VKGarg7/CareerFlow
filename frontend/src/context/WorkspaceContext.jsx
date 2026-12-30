@@ -1,16 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { getWorkspaces } from '../api/workspace'
+import { useLocation } from 'react-router-dom'
 
 const ACTIVE_WORKSPACE_KEY = 'cf_active_workspace'
 
 const WorkspaceContext = createContext(null)
 
 export function WorkspaceProvider({ children }) {
+  // Login and OAuth write to localStorage before navigating. Observe that navigation.
+  useLocation()
+  return <WorkspaceSession key={localStorage.getItem('token') || 'guest'}>{children}</WorkspaceSession>
+}
+
+function WorkspaceSession({ children }) {
   const [workspaces, setWorkspaces] = useState([])
   const [activeWorkspaceId, setActiveWorkspaceIdState] = useState(
     () => localStorage.getItem(ACTIVE_WORKSPACE_KEY) || null
   )
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
 
   const setActiveWorkspaceId = useCallback((id) => {
     setActiveWorkspaceIdState(id)
@@ -24,6 +32,7 @@ export function WorkspaceProvider({ children }) {
       setLoading(false)
       return Promise.resolve([])
     }
+    setError(false)
     return getWorkspaces({ sortBy: 'createdAt', order: 'asc', size: 1000 })
       .then((res) => {
         const list = res.data || []
@@ -39,7 +48,7 @@ export function WorkspaceProvider({ children }) {
         })
         return list
       })
-      .catch(() => { setWorkspaces([]); return [] })
+      .catch(() => { setError(true); return [] })
       .finally(() => setLoading(false))
   }, [])
 
@@ -48,7 +57,7 @@ export function WorkspaceProvider({ children }) {
   const activeWorkspace = workspaces.find((w) => String(w.id) === String(activeWorkspaceId)) || null
 
   return (
-    <WorkspaceContext.Provider value={{ workspaces, activeWorkspaceId, activeWorkspace, setActiveWorkspaceId, loading, refetch }}>
+    <WorkspaceContext.Provider value={{ workspaces, activeWorkspaceId, activeWorkspace, setActiveWorkspaceId, loading, error, refetch }}>
       {children}
     </WorkspaceContext.Provider>
   )

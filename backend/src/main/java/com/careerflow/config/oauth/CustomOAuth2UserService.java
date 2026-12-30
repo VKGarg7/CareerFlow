@@ -1,5 +1,6 @@
 package com.careerflow.config.oauth;
 
+import com.careerflow.user.AccountCreator;
 import com.careerflow.user.AuthProvider;
 import com.careerflow.user.Role;
 import com.careerflow.user.User;
@@ -25,6 +26,7 @@ import java.util.Map;
 public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
     private final UserRepository userRepository;
+    private final AccountCreator accountCreator;
 
     @Override
     public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
@@ -51,10 +53,11 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
                 .map(existing -> {
                     if (existing.getProvider() == AuthProvider.LOCAL) {
                         existing.setProvider(provider);
+                        return userRepository.save(existing);
                     }
                     return existing;
                 })
-                .orElseGet(() -> userRepository.save(User.builder()
+                .orElseGet(() -> accountCreator.create(User.builder()
                         .email(email)
                         .firstName(userInfo.getFirstName() != null && !userInfo.getFirstName().isBlank()
                                 ? userInfo.getFirstName() : "User")
@@ -62,8 +65,6 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
                         .provider(provider)
                         .role(Role.USER)
                         .build()));
-
-        userRepository.save(user);
 
         return new org.springframework.security.oauth2.core.user.DefaultOAuth2User(
                 List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(

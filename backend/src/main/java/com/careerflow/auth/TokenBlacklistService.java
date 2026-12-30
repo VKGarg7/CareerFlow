@@ -12,7 +12,7 @@ public class TokenBlacklistService {
 
     private final BlacklistedTokenRepository blacklistedTokenRepository;
 
-    @Cacheable(value = CacheConfig.TOKEN_BLACKLIST_CACHE, key = "#token")
+    @Cacheable(value = CacheConfig.TOKEN_BLACKLIST_CACHE, key = "#token", sync = true)
     public boolean isBlacklisted(String token) {
         return blacklistedTokenRepository.existsByToken(token);
     }

@@ -26,8 +26,13 @@ public interface ReferralRequestRepository extends JpaRepository<ReferralRequest
             Long workspaceId, Long contactId, String targetRole, Long excludeId);
 
     @Modifying
-    @Query(value = "UPDATE referral_requests SET workspace_id = :workspaceId WHERE user_id = :userId AND workspace_id IS NULL", nativeQuery = true)
-    void backfillWorkspaceId(@Param("userId") Long userId, @Param("workspaceId") Long workspaceId);
+    @Query(value = """
+            UPDATE referral_requests t SET workspace_id = (
+                SELECT w.id FROM workspaces w
+                WHERE w.user_id = t.user_id AND w.is_default = true AND w.deleted_at IS NULL
+            ) WHERE t.workspace_id IS NULL
+            """, nativeQuery = true)
+    int backfillWorkspaceIds();
 
     @Query("""
             SELECT r FROM ReferralRequest r

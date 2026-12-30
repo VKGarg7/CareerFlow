@@ -26,22 +26,30 @@ export default function Login() {
   const [remember, setRemember] = useState(true)
   const [error, setError] = useState(searchParams.get('error') || '')
   const [loading, setLoading] = useState(false)
+  const [slowLogin, setSlowLogin] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (loading) return
     setError('')
     setLoading(true)
+    const timer = setTimeout(() => setSlowLogin(true), 4000)
     try {
       const res = await login(form)
+      if (!res.data?.token) throw new Error('Missing login token')
       localStorage.setItem('token', res.data.token)
       if (res.data.role) localStorage.setItem('role', res.data.role)
       navigate('/dashboard')
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed. Please try again.')
+      const timedOut = err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT'
+      setError(timedOut ? 'The server took too long to respond. Please try signing in again.'
+        : err.response?.data?.message || 'Login failed. Please try again.')
     } finally {
+      clearTimeout(timer)
+      setSlowLogin(false)
       setLoading(false)
     }
   }
@@ -112,6 +120,11 @@ export default function Login() {
               </AuthCheckbox>
 
               <AuthSubmitButton loading={loading} loadingText="Signing in…" arrow>Sign in</AuthSubmitButton>
+              {slowLogin && (
+                <p role="status" className="text-center text-xs text-white/70">
+                  Still signing in. The server may be waking up after inactivity.
+                </p>
+              )}
             </form>
 
             <AuthDivider>Or continue with</AuthDivider>

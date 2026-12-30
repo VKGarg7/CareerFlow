@@ -34,7 +34,7 @@ beforeEach(() => vi.clearAllMocks())
 describe('auth api', () => {
   it('login posts credentials', async () => {
     await auth.login({ email: 'a@b.c', password: 'x' })
-    expect(api.post).toHaveBeenCalledWith('/auth/login', { email: 'a@b.c', password: 'x' })
+    expect(api.post).toHaveBeenCalledWith('/auth/login', { email: 'a@b.c', password: 'x' }, { timeout: 180_000 })
   })
 
   it('register, forgot, reset, change, logout hit their endpoints', async () => {
